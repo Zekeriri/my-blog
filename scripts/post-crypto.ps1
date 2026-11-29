@@ -12,7 +12,9 @@ param(
   [string]$ActionOrPath,
 
   [Parameter(Position = 1)]
-  [string]$Path
+  [string]$Path,
+
+  [switch]$Pause
 )
 
 $ErrorActionPreference = "Stop"
@@ -130,54 +132,76 @@ function Invoke-Decrypt([string]$full, [string]$age) {
   }
 }
 
-# --- 解析参数 ---
-if (-not $ActionOrPath) {
-  Show-Usage
-  exit 1
-}
-
-$action = $null
-$file = $null
-$a = $ActionOrPath.ToLowerInvariant()
-
-if ($a -in @("encrypt", "e", "enc", "加密")) {
-  $action = "encrypt"
-  $file = $Path
-}
-elseif ($a -in @("decrypt", "d", "dec", "解密")) {
-  $action = "decrypt"
-  $file = $Path
-}
-else {
-  $file = $ActionOrPath
-  if ($Path) {
-    Show-Usage
-    throw "参数过多。要么写 encrypt/decrypt + 路径，要么只写路径。"
+function Wait-ToExit {
+  if (-not $Pause) { return }
+  Write-Host ""
+  Write-Host "按任意键退出..."
+  try {
+    [void][System.Console]::ReadKey($true)
+  } catch {
+    # 没有控制台时直接结束
   }
 }
 
-if (-not $file) {
+# --- 解析参数 ---
+if (-not $ActionOrPath) {
   Show-Usage
-  throw "请提供文章 .md 路径。"
+  Wait-ToExit
+  exit 1
 }
 
-if (-not (Test-Path -LiteralPath $file)) {
-  throw "文件不存在: $file"
+try {
+  $action = $null
+  $file = $null
+  $a = $ActionOrPath.ToLowerInvariant()
+
+  if ($a -in @("encrypt", "e", "enc", "加密")) {
+    $action = "encrypt"
+    $file = $Path
+  }
+  elseif ($a -in @("decrypt", "d", "dec", "解密")) {
+    $action = "decrypt"
+    $file = $Path
+  }
+  else {
+    $file = $ActionOrPath
+    if ($Path) {
+      Show-Usage
+      throw "参数过多。要么写 encrypt/decrypt + 路径，要么只写路径。"
+    }
+  }
+
+  if (-not $file) {
+    Show-Usage
+    throw "请提供文章 .md 路径。"
+  }
+
+  if (-not (Test-Path -LiteralPath $file)) {
+    throw "文件不存在: $file"
+  }
+
+  $full = (Resolve-Path -LiteralPath $file).Path
+  $age = Resolve-Age
+
+  if (-not $action) {
+    $raw = Get-Content -LiteralPath $full -Raw -Encoding UTF8
+    $parts = Split-Markdown $raw
+    $action = if (Test-EncryptedBody $parts.Body) { "decrypt" } else { "encrypt" }
+    Write-Host "自动模式: $action"
+  }
+
+  if ($action -eq "encrypt") {
+    Invoke-Encrypt $full $age
+  }
+  else {
+    Invoke-Decrypt $full $age
+  }
+}
+catch {
+  Write-Host ""
+  Write-Host $_.Exception.Message
+  Wait-ToExit
+  exit 1
 }
 
-$full = (Resolve-Path -LiteralPath $file).Path
-$age = Resolve-Age
-
-if (-not $action) {
-  $raw = Get-Content -LiteralPath $full -Raw -Encoding UTF8
-  $parts = Split-Markdown $raw
-  $action = if (Test-EncryptedBody $parts.Body) { "decrypt" } else { "encrypt" }
-  Write-Host "自动模式: $action"
-}
-
-if ($action -eq "encrypt") {
-  Invoke-Encrypt $full $age
-}
-else {
-  Invoke-Decrypt $full $age
-}
+Wait-ToExit
