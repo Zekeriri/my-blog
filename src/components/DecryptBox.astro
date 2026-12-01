@@ -10,7 +10,7 @@ const { ciphertext } = Astro.props;
   <p class="decrypt-error" hidden></p>
 </form>
 <div id="decrypt-output" class="decrypt-output" hidden></div>
-<script type="text/plain" id="age-ciphertext">{ciphertext}</script>
+<textarea id="age-ciphertext" hidden readonly>{ciphertext}</textarea>
 
 <style>
   .decrypt-box {
@@ -111,7 +111,8 @@ const { ciphertext } = Astro.props;
       await new Promise((resolve) => setTimeout(resolve, 30));
 
       try {
-        const decoded = armor.decode(cipherEl.textContent ?? "");
+        const armored = cipherEl instanceof HTMLTextAreaElement ? cipherEl.value : (cipherEl.textContent ?? "");
+        const decoded = armor.decode(armored);
         const decrypter = new Decrypter();
         decrypter.addPassphrase(password);
         const text = await decrypter.decrypt(decoded, "text");
