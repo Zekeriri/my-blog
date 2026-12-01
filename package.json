@@ -8,6 +8,8 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "astro": "^5.7.0"
+    "age-encryption": "^0.3.1",
+    "astro": "^5.7.0",
+    "marked": "^18.4.0"
   }
 }

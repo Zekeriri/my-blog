@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BlogPost from '../../layouts/BlogPost.astro';
-import EncryptedGate from '../../components/EncryptedGate.astro';
+import DecryptBox from '../../components/DecryptBox.astro';
 import { getPostTitle } from '../../utils/post';
 
 export async function getStaticPaths() {
@@ -12,9 +12,17 @@ export async function getStaticPaths() {
   }));
 }
 
+function extractArmor(body: string) {
+  const match = body.match(
+    /-----BEGIN AGE ENCRYPTED FILE-----[\s\S]*?-----END AGE ENCRYPTED FILE-----/
+  );
+  return match?.[0]?.trim() ?? '';
+}
+
 const { post } = Astro.props;
 const encrypted =
   typeof post.body === 'string' && /<!--\s*encrypted:age\s*-->/.test(post.body);
+const ciphertext = encrypted ? extractArmor(post.body) : '';
 
 const title = getPostTitle(post);
 const { Content } = encrypted ? { Content: null } : await render(post);
@@ -22,9 +30,13 @@ const { Content } = encrypted ? { Content: null } : await render(post);
 
 {
   encrypted ? (
-    <BlogPost title={title} pubDate={post.data.pubDate} category={post.data.category} tags={[]}>
-      <EncryptedGate />
-      <p class="encrypted-placeholder">此页内容已加密。</p>
+    <BlogPost
+      title={title}
+      pubDate={post.data.pubDate}
+      category={post.data.category}
+      tags={post.data.tags}
+    >
+      <DecryptBox ciphertext={ciphertext} />
     </BlogPost>
   ) : (
     <BlogPost
@@ -37,10 +49,3 @@ const { Content } = encrypted ? { Content: null } : await render(post);
     </BlogPost>
   )
 }
-
-<style>
-  .encrypted-placeholder {
-    color: var(--muted);
-    font-size: 0.95rem;
-  }
-</style>

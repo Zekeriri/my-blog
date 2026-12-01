@@ -1,0 +1,130 @@
+---
+const { ciphertext } = Astro.props;
+---
+
+<form id="decrypt-form" class="decrypt-box">
+  <p class="decrypt-box__lead">这篇正文已加密。输入密码后，只在这台浏览器里解密。</p>
+  <label class="decrypt-box__label" for="decrypt-password">密码</label>
+  <input id="decrypt-password" name="password" type="password" autocomplete="current-password" required />
+  <button type="submit">解密</button>
+  <p class="decrypt-error" hidden></p>
+</form>
+<div id="decrypt-output" class="decrypt-output" hidden></div>
+<script type="text/plain" id="age-ciphertext">{ciphertext}</script>
+
+<style>
+  .decrypt-box {
+    display: grid;
+    gap: 0.65rem;
+    max-width: 28rem;
+  }
+
+  .decrypt-box__lead {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .decrypt-box__label {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    color: var(--accent-2);
+  }
+
+  .decrypt-box input {
+    width: 100%;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.55rem 0.75rem;
+  }
+
+  .decrypt-box input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .decrypt-box button {
+    justify-self: start;
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    background: var(--accent);
+    color: #1a0410;
+    border: none;
+    border-radius: var(--radius);
+    padding: 0.45rem 1rem;
+    cursor: pointer;
+  }
+
+  .decrypt-box button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  .decrypt-error {
+    margin: 0;
+    color: var(--accent);
+  }
+
+  .decrypt-output :global(p:first-child) {
+    margin-top: 0;
+  }
+</style>
+
+<script>
+  import { armor, Decrypter } from "age-encryption";
+  import { marked } from "marked";
+
+  marked.use({
+    renderer: {
+      html() {
+        return "";
+      },
+    },
+  });
+
+  const form = document.getElementById("decrypt-form");
+  const cipherEl = document.getElementById("age-ciphertext");
+  const output = document.getElementById("decrypt-output");
+  if (form instanceof HTMLFormElement && cipherEl && output) {
+    const button = form.querySelector("button");
+    const error = form.querySelector(".decrypt-error");
+    const input = form.querySelector("input");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!(button instanceof HTMLButtonElement) || !(error instanceof HTMLElement)) return;
+      if (!(input instanceof HTMLInputElement)) return;
+
+      const password = input.value;
+      if (!password) {
+        error.hidden = false;
+        error.textContent = "请输入密码。";
+        return;
+      }
+
+      error.hidden = true;
+      button.disabled = true;
+      button.textContent = "正在解密…";
+      await new Promise((resolve) => setTimeout(resolve, 30));
+
+      try {
+        const decoded = armor.decode(cipherEl.textContent ?? "");
+        const decrypter = new Decrypter();
+        decrypter.addPassphrase(password);
+        const text = await decrypter.decrypt(decoded, "text");
+        output.innerHTML = await marked.parse(text);
+        output.hidden = false;
+        form.hidden = true;
+      } catch {
+        error.hidden = false;
+        error.textContent = "密码不对，或密文已损坏。";
+        button.disabled = false;
+        button.textContent = "解密";
+        input.focus();
+      }
+    });
+  }
+</script>
