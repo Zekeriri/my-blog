@@ -3,7 +3,7 @@ const { ciphertext } = Astro.props;
 ---
 
 <form id="decrypt-form" class="decrypt-box">
-  <p class="decrypt-box__lead">这篇正文已加密。输入密码后，只在这台浏览器里解密。</p>
+  <p class="decrypt-box__lead">这篇正文已加密。请输入密码: </p>
   <label class="decrypt-box__label" for="decrypt-password">密码</label>
   <input id="decrypt-password" name="password" type="password" autocomplete="current-password" required />
   <button type="submit">解密</button>
