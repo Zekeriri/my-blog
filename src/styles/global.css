@@ -168,6 +168,13 @@ header.site-header {
   animation: none;
 }
 
+.day-streak {
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+
 @keyframes live-pulse {
   0%,
   100% {
