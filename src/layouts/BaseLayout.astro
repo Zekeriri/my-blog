@@ -65,7 +65,7 @@ const siteName = '我的空间';
           <span class="icon-moon" aria-hidden="true">夜</span>
           <span class="icon-sun" aria-hidden="true">昼</span>
         </button>
-        <span class="hud-chip hud-chip--dim day-streak" id="day-streak" title="连续天数">DAY 000</span>
+        <span class="hud-chip hud-chip--dim day-streak" id="day-streak" title="连续天数">DAY 001</span>
       </nav>
     </header>
 
@@ -109,7 +109,7 @@ const siteName = '我的空间';
         var streak = document.getElementById('day-streak');
         function renderStreak() {
           if (!streak) return;
-          var start = new Date(2026, 11, 22);
+          var start = new Date(2026, 11, 26);
           var now = new Date();
           var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
           var day = Math.floor((today.getTime() - start.getTime()) / 86400000) + 1;
