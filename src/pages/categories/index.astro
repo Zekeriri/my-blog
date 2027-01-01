@@ -2,7 +2,12 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { CATEGORIES } from '../../config/categories';
-import { getPostTitle, getSortDate } from '../../utils/post';
+import {
+  getPostTitle,
+  getSortDate,
+  getPersonalRecordArchiveYear,
+  listPersonalRecordArchiveYears,
+} from '../../utils/post';
 
 const categories = CATEGORIES;
 const allPosts = (await getCollection('blog')).sort(
@@ -29,8 +34,29 @@ const postsByCategory = Object.fromEntries(
         </a>
         <span class="meta">（{postsByCategory[category].length} 篇）</span>
       </h2>
+      {category === '个人记录' && (
+        <p class="meta">
+          {listPersonalRecordArchiveYears(postsByCategory[category]).map((year) => {
+            const count = postsByCategory[category].filter((p) =>
+              p.id.startsWith(`个人记录/${year}/`)
+            ).length;
+            return (
+              <a
+                href={`${import.meta.env.BASE_URL}archive/${year}/`}
+                style="margin-right: 1rem;"
+              >
+                {year} 归档（{count} 篇）
+              </a>
+            );
+          })}
+        </p>
+      )}
       <ul>
-        {postsByCategory[category].map((post) => (
+        {postsByCategory[category]
+          .filter((post) =>
+            category === '个人记录' ? !getPersonalRecordArchiveYear(post) : true
+          )
+          .map((post) => (
           <li>
             <a href={`${import.meta.env.BASE_URL}blog/${post.id}/`}>{getPostTitle(post)}</a>
           </li>

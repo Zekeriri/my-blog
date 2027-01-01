@@ -1,0 +1,59 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostMeta from '../../components/PostMeta.astro';
+import {
+  getPostTitle,
+  getSortDate,
+  listPersonalRecordArchiveYears,
+} from '../../utils/post';
+
+export async function getStaticPaths() {
+  const allPosts = await getCollection('blog');
+  const years = listPersonalRecordArchiveYears(allPosts);
+
+  return years.map((year) => ({
+    params: { year },
+    props: {
+      year,
+      posts: allPosts
+        .filter((post) => post.id.startsWith(`个人记录/${year}/`))
+        .sort((a, b) => getSortDate(b).valueOf() - getSortDate(a).valueOf()),
+    },
+  }));
+}
+
+const { year, posts } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout
+  title={`${year} 个人记录归档`}
+  description={`${year} 年个人记录共 ${posts.length} 篇`}
+>
+  <h1>{year} 个人记录归档</h1>
+  <p class="meta">
+    <a href={`${base}`}>← 首页</a>
+    {' · '}
+    <a href={`${base}categories/${encodeURIComponent('个人记录')}/`}>个人记录分类</a>
+  </p>
+  <p class="meta">共 {posts.length} 篇，按发布日期从新到旧排列。</p>
+
+  {posts.map((post) => (
+    <article class="card">
+      <h2>
+        <a href={`${base}blog/${post.id}/`}>{getPostTitle(post)}</a>
+      </h2>
+      <PostMeta pubDate={post.data.pubDate} category={post.data.category} />
+      {post.data.tags.length > 0 && (
+        <div class="tags">
+          {post.data.tags.map((tag) => (
+            <a class="tag" href={`${base}tags/${encodeURIComponent(tag)}/`}>
+              {tag}
+            </a>
+          ))}
+        </div>
+      )}
+    </article>
+  ))}
+</BaseLayout>

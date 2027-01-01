@@ -2,7 +2,12 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostMeta from '../../components/PostMeta.astro';
-import { getPostTitle, getSortDate } from '../../utils/post';
+import {
+  getPostTitle,
+  getSortDate,
+  getPersonalRecordArchiveYear,
+  listPersonalRecordArchiveYears,
+} from '../../utils/post';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
@@ -20,15 +25,49 @@ export async function getStaticPaths() {
 }
 
 const { category, posts } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const isPersonal = category === '个人记录';
+const currentPosts = isPersonal
+  ? posts.filter((post) => !getPersonalRecordArchiveYear(post))
+  : posts;
+const archiveYears = isPersonal ? listPersonalRecordArchiveYears(posts) : [];
 ---
 
 <BaseLayout title={category} description={`${category} 相关文章`}>
   <h1>分类：{category}</h1>
   <p class="meta">
-    <a href={`${import.meta.env.BASE_URL}categories/`}>← 返回全部分类</a>
+    <a href={`${base}categories/`}>← 返回全部分类</a>
   </p>
 
-  {posts.map((post) => (
+  {isPersonal && archiveYears.length > 0 && (
+    <section class="card" style="margin-bottom: 1.5rem;">
+      <h2 style="margin-top: 0;">历年归档</h2>
+      <ul>
+        {archiveYears.map((year) => {
+          const count = posts.filter((p) => p.id.startsWith(`个人记录/${year}/`)).length;
+          return (
+            <li>
+              <a href={`${base}archive/${year}/`}>
+                {year}（{count} 篇）
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )}
+
+  {isPersonal && (
+    <h2>{currentPosts.length > 0 ? '当前连载' : '当前连载（暂无）'}</h2>
+  )}
+
+  {isPersonal && currentPosts.length === 0 && archiveYears.length > 0 && (
+    <p class="meta" style="margin-bottom: 1.25rem;">
+      2026 年及以前的篇目已收入归档；在 Obsidian 的「个人记录」文件夹根目录新建文章即可出现在这里。
+    </p>
+  )}
+
+  {(isPersonal ? currentPosts : posts).map((post) => (
     <article class="card">
       <h2>
         <a href={`${import.meta.env.BASE_URL}blog/${post.id}/`}>{getPostTitle(post)}</a>

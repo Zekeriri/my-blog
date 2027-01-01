@@ -25,6 +25,28 @@ export function getSortDate(post: BlogPost) {
   return post.data.pubDate;
 }
 
+const personalRecordArchiveRe = /^个人记录\/(\d{4})\//;
+
+/** 个人记录按年份放在 个人记录/2026/ 等目录下，视为归档（首页默认不展示） */
+export function getPersonalRecordArchiveYear(post: BlogPost) {
+  if (post.data.category !== '个人记录') return undefined;
+  const match = post.id.match(personalRecordArchiveRe);
+  return match?.[1];
+}
+
+export function isArchivedPersonalRecord(post: BlogPost) {
+  return getPersonalRecordArchiveYear(post) !== undefined;
+}
+
+export function listPersonalRecordArchiveYears(posts: BlogPost[]) {
+  const years = new Set<string>();
+  for (const post of posts) {
+    const year = getPersonalRecordArchiveYear(post);
+    if (year) years.add(year);
+  }
+  return [...years].sort((a, b) => b.localeCompare(a));
+}
+
 export function formatDate(date: Date) {
   return date.toLocaleDateString('zh-CN');
 }
